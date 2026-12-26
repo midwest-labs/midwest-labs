@@ -30,5 +30,23 @@ jobs:
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP/bin" gitleaks
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: PROOF ONLY - plant fake values while resolving a merge
+        run: |
+          set -euo pipefail
+          g() { git -c user.name=proof -c user.email=proof -c commit.gpgsign=false "$@"; }
+          g checkout -q --detach
+          base=$(git rev-parse HEAD)
+          echo side > planted.txt; git add planted.txt; g commit -qm side; side=$(git rev-parse HEAD)
+          g checkout -q "$base"
+          echo main > planted.txt; git add planted.txt; g commit -qm main
+          if g merge -q "$side" >/dev/null 2>&1; then echo "merge did not conflict"; exit 1; fi
+          a=212; b=555; c=0147
+          {
+            printf 'someone@%s\n' planted-test.net
+            printf '%s-%s-%s\n' "$a" "$b" "$c"
+            printf 'latitude: %s.%s\n' 41 2345
+            printf '%s:%s:%s:%s:%s:%s\n' 02 00 5e 10 00 01
+          } > planted.txt
+          git add planted.txt; g commit -qm resolved
       - name: Secret scan - full git history (Gitleaks)
         run: gitleaks git --redact -v --config .gitleaks.toml --log-opts="--full-history --diff-merges=remerge HEAD" .
