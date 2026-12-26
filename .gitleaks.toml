@@ -1,0 +1,5 @@
+# What gitleaks reads in this repo (CI and the PC hook): the shared base plus this repo's reviewed allowlists (none).
+title = "midwest-labs"
+
+[extend]
+path = ".gitleaks-pii-base.toml"
